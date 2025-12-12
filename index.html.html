@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SplitVibe</title>
+    <style>
+        /* --- THE VIBE (CSS) --- */
+        :root {
+            --bg-color: #121212;
+            --surface-color: #1E1E1E;
+            --text-primary: #FFFFFF;
+            --text-secondary: #AAAAAA;
+            --primary-color: #00D09C; /* Mint Green */
+            --danger-color: #FF5858;   /* Sunset Orange */
+            --border-color: #333333;
+            --nav-height: 60px;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            margin: 0;
+            padding: 0;
+            padding-bottom: 90px; /* Space for nav + buttons */
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* TYPOGRAPHY & UTILS */
+        h1, h2, h3 { margin: 0; font-weight: 600; }
+        .text-mint { color: var(--primary-color); }
+        .text-orange { color: var(--danger-color); }
+        .text-muted { color: var(--text-secondary); font-size: 0.9rem; }
+        
+        .container { padding: 20px; }
+        .card {
+            background-color: var(--surface-color);
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+
+        /* NAVIGATION */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            width: 100%;
+            height: var(--nav-height);
+            background-color: var(--surface-color);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            border-top: 1px solid var(--border-color);
+            z-index: 100;
+        }
+        .nav-item {
+            color: var(--text-secondary);
+            text-align: center;
+            font-size: 0.8rem;
+            cursor: pointer;
+            flex: 1;
+            padding: 10px 0;
+        }
+        .nav-item.active { color: var(--primary-color); font-weight: bold; }
+        .nav-icon { font-size: 1.2rem; display: block; margin-bottom: 4px; }
+
+        /* BUTTONS */
+        .btn {
+            background-color: var(--primary-color);
+            color: #000;
+            border: none;
+            padding: 14px 20px;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 10px;
+            text-align: center;
+            display: block;
+        }
+        .btn-outline {
+            background: transparent;
+            border: 1px solid var(--primary-color);
+            color: var(--primary-color);
+        }
+        .btn-danger { background-color: var(--danger-color); color: white; }
+        
+        .btn-small {
+            padding: 5px 10px;
+            font-size: 0.8rem;
+            width: auto;
+            display: inline-block;
+            margin: 0;
+        }
+
+        /* FIXED ACTION BUTTONS (Bottom) */
+        .fixed-action-area {
+            position: fixed;
+            bottom: 70px; /* Above nav bar */
+            left: 0;
+            width: 100%;
+            padding: 10px 20px;
+            box-sizing: border-box;
+            background: linear-gradient(to top, var(--bg-color) 80%, transparent);
+            z-index: 90;
+        }
+
+        /* FORMS */
+        input, select {
+            width: 100%;
+            padding: 12px;
+            background-color: #2C2C2C;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: white;
+            font-size: 1rem;
+            margin-bottom: 10px;
+            box-sizing: border-box;
+        }
+        input:focus { outline: 2px solid var(--primary-color); border-color: transparent; }
+
+        /* CHECKBOX LIST (For Split) */
+        .split-section {
+            background: #252525;
+            padding: 10px;
+            border-radius: 8px;
+            margin-top: 10px;
+        }
+        .split-list {
+            max-height: 150px;
+            overflow-y: auto;
+        }
+        .split-item {
+            display: flex;
+            align-items: center;
+            padding: 8px;
+            border-bottom: 1px solid #333;
+        }
+        .split-item input { width: 20px; margin-right: 15px; height: 20px; accent-color: var(--primary-color); }
+
+        /* BUDGET BAR */
+        .budget-track {
+            background-color: #333;
+            height: 10px;
+            border-radius: 5px;
+            overflow: hidden;
+            margin: 15px 0;
+        }
+        .budget-fill {
+            height: 100%;
+            background-color: var(--primary-color);
+            transition: width 0.5s ease;
+        }
+        .budget-fill.warning { background-color: var(--danger-color); }
+
+        /* LISTS */
+        .list-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid #333;
+        }
+        .list-item:last-child { border-bottom: none; }
+
+        /* MODALS */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background-color: rgba(0,0,0,0.9);
+            z-index: 200;
+            align-items: center;
+            justify-content: center;
+            overflow-y: auto; 
+        }
+        .modal.active { display: flex; }
+        .modal-content {
+            background-color: var(--surface-color);
+            padding: 25px;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 400px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        /* SETTLEMENT TEXT */
+        .settlement-row {
+            display: flex;
+            align-items: center;
+            padding: 8px 0;
+            font-weight: 500;
+            border-bottom: 1px solid #333;
+        }
+        .settlement-arrow { margin: 0 10px; color: #666; font-size: 0.8rem; }
+
+    </style>
+</head>
+<body>
+
+    <div id="view-groups" class="container">
+        <h1>My Groups</h1>
+        <p class="text-muted">Select a group to see details.</p>
+        
+        <div id="groups-list"></div>
+        
+        <div id="empty-state" style="text-align:center; margin-top:50px; display:none;">
+            <div style="font-size: 3rem; margin-bottom:10px;">💸</div>
+            <h3>No groups yet</h3>
+            <p class="text-muted">Create a group to start.</p>
+        </div>
+
+        <div class="fixed-action-area">
+            <button class="btn" onclick="openCreateGroupModal()">+ Create New Group</button>
+        </div>
+    </div>
+
+    <div id="view-budget" class="container" style="display:none;">
+        <h1>My Budget</h1>
+        <div class="card">
+            <h3>Monthly Spending</h3>
+            <div class="budget-track">
+                <div id="budget-bar" class="budget-fill" style="width: 0%;"></div>
+            </div>
+            <div style="display:flex; justify-content:space-between;">
+                <span>Spent: <span id="spent-display" class="text-mint">₹0</span></span>
+                <span>Limit: <span id="limit-display">₹5000</span></span>
+            </div>
+            <p id="budget-alert" class="text-orange" style="display:none; margin-top:10px; font-weight:bold;">⚠️ Budget Exceeded!</p>
+        </div>
+        <h3>Recent Personal Shares</h3>
+        <p class="text-muted">Tracks ONLY costs you were involved in.</p>
+        <div id="personal-expense-list" class="card"></div>
+    </div>
+
+    <div id="view-settings" class="container" style="display:none;">
+        <h1>Settings</h1>
+        <div class="card">
+            <label>My Name (For Tracking)</label>
+            <input type="text" id="setting-my-name" placeholder="e.g. Harshit" onchange="updateSettings()">
+            <label>Monthly Budget Limit (₹)</label>
+            <input type="number" id="setting-budget-limit" placeholder="5000" onchange="updateSettings()">
+            <button class="btn btn-danger" onclick="clearData()">Reset All Data</button>
+        </div>
+    </div>
+
+    <div id="view-group-detail" class="container" style="display:none; padding-bottom: 120px;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+            <button class="btn-outline btn-small" onclick="showTab('groups')">← Back</button>
+            <button class="btn-outline btn-small" onclick="openAddFriendModal()">+ Add Friend</button>
+        </div>
+        
+        <h1 id="detail-group-name" style="margin-top:10px;">Goa Trip</h1>
+        <p id="detail-members" class="text-muted">Members: </p>
+
+        <div class="card">
+            <h3>Settlements</h3>
+            <div id="settlement-area"></div>
+            <button class="btn" onclick="generateSettlementWhatsApp()" style="margin-top:10px; font-size:0.9rem;">Share on WhatsApp</button>
+        </div>
+        
+        <h3>Expenses</h3>
+        <div id="group-expenses-list"></div>
+
+        <div class="fixed-action-area">
+            <button class="btn" onclick="openAddExpenseModal()">+ Add Expense</button>
+        </div>
+    </div>
+
+
+    <div id="modal-create-group" class="modal">
+        <div class="modal-content">
+            <h2>Create New Group</h2>
+            <label class="text-muted">Group Name</label>
+            <input type="text" id="new-group-name" placeholder="e.g. Goa Trip">
+            <label class="text-muted">Initial Members (comma separated)</label>
+            <input type="text" id="new-group-members" placeholder="Name 1, Name 2...">
+            <button class="btn" onclick="createGroup()">Create Group</button>
+            <button class="btn btn-outline" onclick="closeModals()">Cancel</button>
+        </div>
+    </div>
+
+    <div id="modal-add-friend" class="modal">
+        <div class="modal-content">
+            <h2>Add New Friend</h2>
+            <input type="text" id="new-friend-name" placeholder="Friend's Name">
+            <button class="btn" onclick="addFriend()">Add to Group</button>
+            <button class="btn btn-outline" onclick="closeModals()">Cancel</button>
+        </div>
+    </div>
+
+    <div id="modal-add-expense" class="modal">
+        <div class="modal-content">
+            <h2>Add Expense</h2>
+            
+            <input type="text" id="expense-desc" placeholder="Description (e.g. Dinner)">
+            <input type="number" id="expense-amount" placeholder="Amount (₹)">
+            
+            <label class="text-muted">Who paid?</label>
+            <select id="expense-payer"></select>
+
+            <div class="split-section">
+                <label class="text-muted" style="color:#fff; font-weight:bold;">Split between:</label>
+                <div class="split-list" id="expense-split-list">
+                    </div>
+            </div>
+
+            <button class="btn" onclick="addExpense()">Save Expense</button>
+            <button class="btn btn-outline" onclick="closeModals()">Cancel</button>
+        </div>
+    </div>
+
+    <div class="bottom-nav">
+        <div class="nav-item active" onclick="showTab('groups')"><span class="nav-icon">👥</span>Groups</div>
+        <div class="nav-item" onclick="showTab('budget')"><span class="nav-icon">📊</span>Budget</div>
+        <div class="nav-item" onclick="showTab('settings')"><span class="nav-icon">⚙️</span>Settings</div>
+    </div>
+
+    <script>
+        /* --- THE LOGIC (JS) --- */
+
+        let data = JSON.parse(localStorage.getItem('splitVibeData')) || {
+            groups: [], myName: 'Me', budgetLimit: 5000
+        };
+
+        const views = {
+            groups: document.getElementById('view-groups'),
+            budget: document.getElementById('view-budget'),
+            settings: document.getElementById('view-settings'),
+            detail: document.getElementById('view-group-detail')
+        };
+        
+        let currentGroupIndex = null;
+        let currentSettlements = [];
+
+        function init() {
+            document.getElementById('setting-my-name').value = data.myName;
+            document.getElementById('setting-budget-limit').value = data.budgetLimit;
+            renderGroups();
+            renderBudget();
+        }
+
+        function showTab(tabName) {
+            Object.values(views).forEach(el => el.style.display = 'none');
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+
+            if(tabName === 'groups') {
+                views.groups.style.display = 'block';
+                document.querySelectorAll('.nav-item')[0].classList.add('active');
+                // Ensure action buttons are hidden/shown correctly
+                document.querySelector('#view-groups .fixed-action-area').style.display = 'block';
+                renderGroups();
+                currentGroupIndex = null; 
+            } else if (tabName === 'budget') {
+                views.budget.style.display = 'block';
+                document.querySelectorAll('.nav-item')[1].classList.add('active');
+                renderBudget();
+            } else if (tabName === 'settings') {
+                views.settings.style.display = 'block';
+                document.querySelectorAll('.nav-item')[2].classList.add('active');
+            }
+        }
+
+        // --- GROUP LOGIC ---
+        function renderGroups() {
+            const list = document.getElementById('groups-list');
+            list.innerHTML = '';
+            
+            if (data.groups.length === 0) {
+                document.getElementById('empty-state').style.display = 'block';
+                return;
+            }
+            document.getElementById('empty-state').style.display = 'none';
+
+            data.groups.forEach((group, index) => {
+                const div = document.createElement('div');
+                div.className = 'card';
+                div.innerHTML = `
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <h3>${group.name}</h3>
+                        <span class="text-mint">₹${calculateGroupTotal(group)}</span>
+                    </div>
+                    <p class="text-muted">${group.members.length} members</p>
+                `;
+                div.onclick = () => openGroupDetail(index);
+                list.appendChild(div);
+            });
+        }
+
+        function openCreateGroupModal() {
+            document.getElementById('modal-create-group').classList.add('active');
+        }
+
+        function createGroup() {
+            const name = document.getElementById('new-group-name').value;
+            const membersStr = document.getElementById('new-group-members').value;
+            if (!name || !membersStr) return alert("Please fill details");
+            const members = membersStr.split(',').map(s => s.trim()).filter(s => s);
+            
+            data.groups.push({ name, members, expenses: [] });
+            saveData();
+            closeModals();
+            renderGroups();
+            document.getElementById('new-group-name').value = '';
+            document.getElementById('new-group-members').value = '';
+        }
+
+        function openGroupDetail(index) {
+            currentGroupIndex = index;
+            const group = data.groups[index];
+            Object.values(views).forEach(el => el.style.display = 'none');
+            // Hide the home screen create button
+            document.querySelector('#view-groups .fixed-action-area').style.display = 'none';
+            
+            views.detail.style.display = 'block';
+
+            document.getElementById('detail-group-name').innerText = group.name;
+            document.getElementById('detail-members').innerText = "Members: " + group.members.join(", ");
+
+            const expList = document.getElementById('group-expenses-list');
+            expList.innerHTML = '';
+            group.expenses.forEach(exp => {
+                const involvedCount = exp.involved ? exp.involved.length : group.members.length;
+                const item = document.createElement('div');
+                item.className = 'list-item';
+                item.innerHTML = `
+                    <div>
+                        <div style="font-weight:600">${exp.desc}</div>
+                        <div class="text-muted" style="font-size:0.8rem">${exp.payer} paid • split with ${involvedCount}</div>
+                    </div>
+                    <div class="text-mint">₹${exp.amount}</div>
+                `;
+                expList.appendChild(item);
+            });
+            calculateSettlements(group);
+        }
+
+        // --- FRIEND ADDING LOGIC ---
+        function openAddFriendModal() {
+            document.getElementById('modal-add-friend').classList.add('active');
+        }
+
+        function addFriend() {
+            const name = document.getElementById('new-friend-name').value;
+            if(!name) return alert("Enter a name");
+            
+            if(currentGroupIndex !== null) {
+                data.groups[currentGroupIndex].members.push(name);
+                saveData();
+                closeModals();
+                openGroupDetail(currentGroupIndex); // Refresh UI
+                document.getElementById('new-friend-name').value = '';
+            }
+        }
+
+        // --- EXPENSE LOGIC (UPDATED WITH CHECKBOXES) ---
+        function openAddExpenseModal() {
+            const group = data.groups[currentGroupIndex];
+            
+            // 1. Update Payer Dropdown
+            const payerSelect = document.getElementById('expense-payer');
+            payerSelect.innerHTML = '';
+            group.members.forEach(m => {
+                const opt = document.createElement('option');
+                opt.value = m;
+                opt.text = m;
+                if(m.toLowerCase() === data.myName.toLowerCase()) opt.selected = true; 
+                payerSelect.appendChild(opt);
+            });
+
+            // 2. Generate Split Checkboxes
+            const splitList = document.getElementById('expense-split-list');
+            splitList.innerHTML = '';
+            group.members.forEach(m => {
+                const div = document.createElement('div');
+                div.className = 'split-item';
+                div.innerHTML = `
+                    <input type="checkbox" class="split-check" value="${m}" checked>
+                    <span>${m}</span>
+                `;
+                splitList.appendChild(div);
+            });
+
+            document.getElementById('modal-add-expense').classList.add('active');
+        }
+
+        function addExpense() {
+            const desc = document.getElementById('expense-desc').value;
+            const amount = parseFloat(document.getElementById('expense-amount').value);
+            const payer = document.getElementById('expense-payer').value;
+
+            // Get selected members for split
+            const checkboxes = document.querySelectorAll('.split-check:checked');
+            const involved = Array.from(checkboxes).map(cb => cb.value);
+
+            if (!desc || isNaN(amount) || involved.length === 0) return alert("Invalid Input (Ensure at least 1 person is splitting)");
+
+            data.groups[currentGroupIndex].expenses.push({
+                desc, amount, payer, involved, date: new Date().toISOString()
+            });
+
+            saveData();
+            closeModals();
+            openGroupDetail(currentGroupIndex);
+
+            document.getElementById('expense-desc').value = '';
+            document.getElementById('expense-amount').value = '';
+        }
+
+        // --- BUDGET SYNC & SETTLEMENTS (SAME AS BEFORE) ---
+        // (Keeping these identical to preserve logic integrity)
+        
+        function renderBudget() {
+            let totalPersonalShare = 0;
+            const list = document.getElementById('personal-expense-list');
+            list.innerHTML = '';
+
+            data.groups.forEach(group => {
+                group.expenses.forEach(exp => {
+                    const myName = data.myName.toLowerCase();
+                    const involvedList = exp.involved || group.members; 
+                    const isInvolved = involvedList.some(m => m.toLowerCase() === myName);
+
+                    if (isInvolved) {
+                        const splitCount = involvedList.length;
+                        const myShare = (exp.amount / splitCount).toFixed(2);
+                        totalPersonalShare += parseFloat(myShare);
+                        const div = document.createElement('div');
+                        div.className = 'list-item';
+                        div.innerHTML = `<div><div>${exp.desc} <span class="text-muted">(${group.name})</span></div></div><div class="text-orange">-₹${myShare}</div>`;
+                        list.appendChild(div);
+                    }
+                });
+            });
+
+            const limit = parseFloat(data.budgetLimit);
+            const percentage = Math.min((totalPersonalShare / limit) * 100, 100);
+            const bar = document.getElementById('budget-bar');
+            bar.style.width = percentage + '%';
+            document.getElementById('spent-display').innerText = '₹' + totalPersonalShare.toFixed(0);
+            if (totalPersonalShare > limit) { bar.classList.add('warning'); document.getElementById('budget-alert').style.display = 'block'; } 
+            else { bar.classList.remove('warning'); document.getElementById('budget-alert').style.display = 'none'; }
+        }
+
+        function calculateSettlements(group) {
+            const balances = {};
+            group.members.forEach(m => balances[m] = 0);
+
+            group.expenses.forEach(exp => {
+                const paidBy = exp.payer;
+                const amount = exp.amount;
+                const involved = exp.involved || group.members; 
+                const splitAmount = amount / involved.length;
+                balances[paidBy] += amount;
+                involved.forEach(member => { balances[member] -= splitAmount; });
+            });
+
+            let debtors = []; let creditors = [];
+            for (const [member, amount] of Object.entries(balances)) {
+                if (amount < -0.01) debtors.push({ name: member, amount: amount });
+                if (amount > 0.01) creditors.push({ name: member, amount: amount });
+            }
+            debtors.sort((a, b) => a.amount - b.amount);
+            creditors.sort((a, b) => b.amount - a.amount);
+
+            let transactions = [];
+            let i = 0; let j = 0; 
+            while (i < debtors.length && j < creditors.length) {
+                let debtor = debtors[i]; let creditor = creditors[j];
+                let amount = Math.min(Math.abs(debtor.amount), creditor.amount);
+                transactions.push({ from: debtor.name, to: creditor.name, amount: amount.toFixed(2) });
+                debtor.amount += amount; creditor.amount -= amount;
+                if (Math.abs(debtor.amount) < 0.01) i++;
+                if (creditor.amount < 0.01) j++;
+            }
+
+            const area = document.getElementById('settlement-area');
+            area.innerHTML = '';
+            if (transactions.length === 0) area.innerHTML = '<div class="text-muted">All settled up!</div>';
+            else transactions.forEach(t => {
+                area.innerHTML += `<div class="settlement-row"><span class="text-orange" style="font-weight:700">${t.from}</span><span class="settlement-arrow">pays</span><span class="text-mint" style="font-weight:700">${t.to}</span><span style="margin-left:auto; font-weight:bold">₹${t.amount}</span></div>`;
+            });
+            currentSettlements = transactions;
+        }
+
+        function generateSettlementWhatsApp() {
+            if(currentGroupIndex === null) return;
+            const group = data.groups[currentGroupIndex];
+            let msg = `*Settlement for ${group.name}* \nTotal Expenses: ₹${calculateGroupTotal(group)}\n----------------\n`;
+            if (currentSettlements.length === 0) msg += "All settled up! ✅";
+            else currentSettlements.forEach(t => { msg += `🔴 ${t.from} pays ${t.to} ₹${Math.round(t.amount)}\n`; });
+            msg += "\nPay up via SplitVibe! 💸";
+            navigator.clipboard.writeText(msg).then(() => alert("Summary copied!"));
+        }
+
+        function calculateGroupTotal(group) {
+            return group.expenses.reduce((sum, exp) => sum + exp.amount, 0).toFixed(0);
+        }
+
+        function updateSettings() {
+            data.myName = document.getElementById('setting-my-name').value;
+            data.budgetLimit = document.getElementById('setting-budget-limit').value;
+            saveData();
+            renderBudget();
+        }
+
+        function closeModals() { document.querySelectorAll('.modal').forEach(el => el.classList.remove('active')); }
+        function saveData() { localStorage.setItem('splitVibeData', JSON.stringify(data)); }
+        function clearData() { if(confirm("Delete all groups and history?")) { localStorage.removeItem('splitVibeData'); location.reload(); } }
+
+        init();
+    </script>
+</body>
+</html>
